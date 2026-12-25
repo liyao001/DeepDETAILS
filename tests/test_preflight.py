@@ -8,6 +8,7 @@ from deepdetails.helper.preflight import (
     _fit_nb,
     _nb_loglik,
     _rescue_stuck,
+    PREFLIGHT_MIN_FRACTION_DEFAULTS,
     count_based_diagnose,
 )
 
@@ -103,8 +104,39 @@ class PreflightTestCase(unittest.TestCase):
         args = parser.parse_args([])
         self.assertEqual(args.preflight_method, "count")
         self.assertEqual(args.preflight_min_evidence, 3.5)
-        self.assertEqual(args.preflight_min_fraction, 0.03)
-        self.assertEqual(args.preflight_cutoff, 0.035)
+        # left unset so preflight_check can pick the per-method default
+        self.assertIsNone(args.preflight_min_fraction)
+        self.assertEqual(PREFLIGHT_MIN_FRACTION_DEFAULTS, {"count": 0.03, "nusvr": 0.035})
+
+    def test_cli_preflight_cutoff_is_an_alias(self):
+        parser = argparse.ArgumentParser()
+        _preflight_parser(parser)
+        for flag in ("--preflight-min-fraction", "--preflight-cutoff"):
+            args = parser.parse_args([flag, "0.05"])
+            self.assertEqual(args.preflight_min_fraction, 0.05)
+            self.assertFalse(hasattr(args, "preflight_cutoff"))
+
+
+class PrepareDatasetPreflightAliasTestCase(unittest.TestCase):
+    # both calls stop at the first input check, right after the alias is resolved
+    _required = dict(
+        regions=[], bulk_pl="", save_to=".", chrom_size="", genome_fa=""
+    )
+
+    def test_conflicting_values_are_rejected(self):
+        from deepdetails.protocols import prepare_dataset
+
+        with self.assertRaisesRegex(ValueError, "alias of preflight_min_fraction"):
+            prepare_dataset(
+                **self._required, preflight_cutoff=0.1, preflight_min_fraction=0.2
+            )
+
+    def test_preflight_cutoff_warns_as_deprecated(self):
+        from deepdetails.protocols import prepare_dataset
+
+        with self.assertWarns(DeprecationWarning):
+            with self.assertRaisesRegex(ValueError, "accessibility or fragments"):
+                prepare_dataset(**self._required, preflight_cutoff=0.1)
 
 
 if __name__ == "__main__":

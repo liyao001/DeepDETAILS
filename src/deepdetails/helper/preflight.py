@@ -50,6 +50,8 @@ _EVIDENCE_REL_EPS = 1e-6
 _STUCK_LOG_WEIGHT = -15.0
 # stuck clusters are restarted together at this share of the cluster signal
 _RESCUE_FRACTION = 0.02
+# preflight_min_fraction used when the caller leaves it unset, per preflight method
+PREFLIGHT_MIN_FRACTION_DEFAULTS = {"count": 0.03, "nusvr": 0.035}
 logging.basicConfig(
     format="%(levelname)s | %(asctime)s | %(message)s", level=logging.INFO
 )
@@ -793,14 +795,13 @@ def preflight_check(
     max_top_n: int = 1000,
     qval_cutoff: float = 0.01,
     fc_cutoff: float = 2.0,
-    preflight_cutoff: float = 0.035,
     nu: float = 0.85,
     min_cells_required: int = 20,
     use_qnorm: bool = False,
     save_to: str = ".",
     preflight_method: str = "count",
     preflight_min_evidence: float = 3.5,
-    preflight_min_fraction: float = 0.03,
+    preflight_min_fraction: Optional[float] = None,
     seed: Optional[int] = None,
 ) -> Iterable:
     """
@@ -826,8 +827,6 @@ def preflight_check(
         {qval_cutoff}
     fc_cutoff : float
         {fc_cutoff}
-    preflight_cutoff : float
-        {preflight_cutoff}
     nu : float
         {preflight_nu}
     min_cells_required : int
@@ -840,8 +839,8 @@ def preflight_check(
         {preflight_method}
     preflight_min_evidence : float
         {preflight_min_evidence}
-    preflight_min_fraction : float
-        {preflight_min_fraction}
+    preflight_min_fraction : Optional[float]
+        {preflight_min_fraction} None picks the default for preflight_method.
     seed : Optional[int]
         {seed}
 
@@ -861,6 +860,10 @@ def preflight_check(
         the reference filters, no cluster has signature regions, or
         preflight_method is unknown.
     """.format(**PARAM_DESC)
+    if preflight_method not in PREFLIGHT_MIN_FRACTION_DEFAULTS:
+        raise ValueError(f"Unknown preflight method: {preflight_method}")
+    if preflight_min_fraction is None:
+        preflight_min_fraction = PREFLIGHT_MIN_FRACTION_DEFAULTS[preflight_method]
     if regions.shape[1] > 3:
         regions = regions[[0, 1, 2]]
     regions = regions.drop_duplicates().copy().reset_index(drop=True)
@@ -915,7 +918,7 @@ def preflight_check(
         )
     elif preflight_method == "nusvr":
         excluded = frac_based_diagnose(
-            A, b, cluster_labels, nu, detection_cutoff=preflight_cutoff
+            A, b, cluster_labels, nu, detection_cutoff=preflight_min_fraction
         )
     else:
         raise ValueError(f"Unknown preflight method: {preflight_method}")

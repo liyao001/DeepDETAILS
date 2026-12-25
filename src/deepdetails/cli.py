@@ -446,14 +446,10 @@ def _preflight_parser(parent_parser: argparse.ArgumentParser):
     )
     group.add_argument(
         "--preflight-min-fraction",
-        help=PARAM_DESC["preflight_min_fraction"],
-        default=0.03,
-        type=float,
-    )
-    group.add_argument(
         "--preflight-cutoff",
-        help=PARAM_DESC["preflight_cutoff"],
-        default=0.035,
+        dest="preflight_min_fraction",
+        help=PARAM_DESC["preflight_min_fraction"],
+        default=None,
         type=float,
     )
     group.add_argument(
