@@ -766,6 +766,9 @@ def prepare_dataset(
     disable_rpm: Optional[bool] = False,
     collapse_missing_cell_types: Optional[bool] = False,
     combine_cell_types: Optional[Sequence[str]] = None,
+    preflight_method: str = "count",
+    preflight_min_evidence: float = 3.5,
+    preflight_min_fraction: float = 0.03,
 ):
     """Build a dataset for DETAILS
 
@@ -837,6 +840,12 @@ def prepare_dataset(
         {collapse_missing_cell_types}
     combine_cell_types : Optional[Sequence[str]]
         {combine_cell_types}
+    preflight_method : str
+        {preflight_method}
+    preflight_min_evidence : float
+        {preflight_min_evidence}
+    preflight_min_fraction : float
+        {preflight_min_fraction}
     """.format(**PARAM_DESC)
     norm_factors = None
     if accessibility is None and fragments is None:
@@ -967,6 +976,10 @@ def prepare_dataset(
                             else 20,
                             use_qnorm=use_qnorm if use_qnorm is not None else False,
                             save_to=save_to,
+                            preflight_method=preflight_method,
+                            preflight_min_evidence=preflight_min_evidence,
+                            preflight_min_fraction=preflight_min_fraction,
+                            seed=seed,
                         )
 
                     to_be_collapsed = []

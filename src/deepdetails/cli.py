@@ -92,6 +92,13 @@ def _run_attr(args: argparse.Namespace):
     export_attr(**_args_to_kwargs(args, {"version", "study_name", "num_workers"}))
 
 
+def _nonnegative_int(value: str) -> int:
+    parsed = int(value)
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("must be zero or greater")
+    return parsed
+
+
 def _general_parser(parent_parser: argparse.ArgumentParser):
     group = parent_parser.add_argument_group("General")
     group.add_argument(
@@ -343,7 +350,9 @@ def _prep_dataset_parser(parent_parser: argparse.ArgumentParser):
     group.add_argument(
         "--chrom-size", type=existing_file, required=True, help=PARAM_DESC["chrom_size"]
     )
-    group.add_argument("--seed", type=int, default=1234567, help=PARAM_DESC["seed"])
+    group.add_argument(
+        "--seed", type=_nonnegative_int, default=1234567, help=PARAM_DESC["seed"]
+    )
     group.add_argument(
         "--ref-labels", nargs="*", type=str, help=PARAM_DESC["ref_labels"]
     )
@@ -422,6 +431,24 @@ def _preflight_parser(parent_parser: argparse.ArgumentParser):
         required=False,
         type=existing_file,
         help=PARAM_DESC["accessible_peaks"],
+    )
+    group.add_argument(
+        "--preflight-method",
+        help=PARAM_DESC["preflight_method"],
+        choices=("count", "nusvr"),
+        default="count",
+    )
+    group.add_argument(
+        "--preflight-min-evidence",
+        help=PARAM_DESC["preflight_min_evidence"],
+        default=3.5,
+        type=float,
+    )
+    group.add_argument(
+        "--preflight-min-fraction",
+        help=PARAM_DESC["preflight_min_fraction"],
+        default=0.03,
+        type=float,
     )
     group.add_argument(
         "--preflight-cutoff",
