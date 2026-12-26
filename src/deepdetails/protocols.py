@@ -1,5 +1,6 @@
 import logging
 import os
+import warnings
 from contextlib import ExitStack
 from glob import glob
 from multiprocessing import Pool
@@ -754,7 +755,7 @@ def prepare_dataset(
     seed: Optional[int] = None,
     skip_preflight: bool = False,
     accessible_peaks: Optional[str] = None,
-    preflight_cutoff: float = 0.035,
+    preflight_cutoff: Optional[float] = None,
     nu: float = 0.85,
     candidate_qval: float = 0.01,
     candidate_fc: float = 2,
@@ -766,6 +767,9 @@ def prepare_dataset(
     disable_rpm: Optional[bool] = False,
     collapse_missing_cell_types: Optional[bool] = False,
     combine_cell_types: Optional[Sequence[str]] = None,
+    preflight_method: str = "count",
+    preflight_min_evidence: float = 3.5,
+    preflight_min_fraction: Optional[float] = None,
 ):
     """Build a dataset for DETAILS
 
@@ -814,7 +818,7 @@ def prepare_dataset(
     accessible_peaks : Optional[str]
         {accessible_peaks}
     preflight_cutoff : Optional[float]
-        {preflight_cutoff}
+        Deprecated alias of preflight_min_fraction.
     candidate_qval : Optional[float]
         {qval_cutoff}    
     candidate_fc : Optional[float]
@@ -837,7 +841,28 @@ def prepare_dataset(
         {collapse_missing_cell_types}
     combine_cell_types : Optional[Sequence[str]]
         {combine_cell_types}
+    preflight_method : str
+        {preflight_method}
+    preflight_min_evidence : float
+        {preflight_min_evidence}
+    preflight_min_fraction : Optional[float]
+        {preflight_min_fraction} None picks the default for preflight_method.
     """.format(**PARAM_DESC)
+    if preflight_cutoff is not None:
+        if (
+            preflight_min_fraction is not None
+            and preflight_min_fraction != preflight_cutoff
+        ):
+            raise ValueError(
+                "preflight_cutoff is an alias of preflight_min_fraction; "
+                "set only one of them"
+            )
+        warnings.warn(
+            "preflight_cutoff is deprecated, use preflight_min_fraction instead",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        preflight_min_fraction = preflight_cutoff
     norm_factors = None
     if accessibility is None and fragments is None:
         raise ValueError("Either accessibility or fragments must be provided")
@@ -957,7 +982,6 @@ def prepare_dataset(
                             accessible_regions,
                             (bulk_pl, bulk_mn if bulk_mn is not None else ""),
                             max_top_n=max_top_n,
-                            preflight_cutoff=preflight_cutoff,
                             nu=nu,
                             qval_cutoff=candidate_qval,
                             fc_cutoff=candidate_fc,
@@ -967,6 +991,10 @@ def prepare_dataset(
                             else 20,
                             use_qnorm=use_qnorm if use_qnorm is not None else False,
                             save_to=save_to,
+                            preflight_method=preflight_method,
+                            preflight_min_evidence=preflight_min_evidence,
+                            preflight_min_fraction=preflight_min_fraction,
+                            seed=seed,
                         )
 
                     to_be_collapsed = []
